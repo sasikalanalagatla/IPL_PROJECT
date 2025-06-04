@@ -17,12 +17,8 @@ public class NoOfMatchesWon {
                 if(values.length>1){
                     String teamName = values[10];
                     String result = values[8];
-                    if(teamName.isEmpty() ){
-                        if(Objects.equals(result, "no result")) {
-                            teamName = "No Result";
-                        } else if (Objects.equals(result,"tie")) {
-                            teamName = "Tie Matches";
-                        }
+                    if(teamName.isEmpty() && Objects.equals(result, "no result")) {
+                        teamName = "No Result";
                     }
                     totalMatchesWon.put(teamName,totalMatchesWon.getOrDefault(teamName,0)+1);
                 }
