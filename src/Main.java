@@ -47,6 +47,10 @@ public class Main {
 
     private static final String SEASON_SPECIFIED_FOR_EXTRA_RUNS = "2016";
     private static final String SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER = "2015";
+    private static final String NO_RESULT = "no result";
+
+    private static final String MATCHES_PATH = "src/data/matches.csv";
+    private static final String DELIVERIES_PATH = "src/data/deliveries.csv";
 
     public static class DeliveryDetails {
         int totalRunsScored;
@@ -86,7 +90,7 @@ public class Main {
     private static List<Delivery> getDeliveriesData() {
         List<Delivery> deliveries = new ArrayList<>();
 
-        try (BufferedReader br = new BufferedReader(new FileReader("src/data/deliveries.csv"))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(DELIVERIES_PATH))) {
             String line = br.readLine();
             while ((line = br.readLine()) != null) {
                 String[] values = line.split(",",-1);
@@ -124,7 +128,7 @@ public class Main {
     private static List<Match> getMatchesData() {
         List<Match> matches = new ArrayList<>();
 
-        try (BufferedReader br = new BufferedReader(new FileReader("src/data/matches.csv"))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(MATCHES_PATH))) {
             String line = br.readLine();
             while ((line = br.readLine()) != null) {
                 String[] values = line.split(",",-1);
@@ -179,8 +183,8 @@ public class Main {
         for (Match match : matches){
             String winner = match.getWinner();
             String result = match.getResult();
-            if(winner.isEmpty() && Objects.equals(result, "no result")) {
-                winner = "No Result";
+            if(winner.isEmpty() && Objects.equals(result, NO_RESULT)) {
+                winner = NO_RESULT;
             }
             totalMatchesWon.put(winner,totalMatchesWon.getOrDefault(winner,0)+1);
         }
