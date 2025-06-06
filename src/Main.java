@@ -80,11 +80,16 @@ public class Main {
         List<Match> matches = getMatchesData();
         List<Delivery> deliveries = getDeliveriesData();
 
-        getAllMatchesPlayedPerYear(matches);
+        /*getAllMatchesPlayedPerYear(matches);
         getAllTimeMatchWinsByTeam(matches);
         getAllExtraRunsConcededIn2016(matches,deliveries);
         getTopEconomicalBowlersIn2015(matches,deliveries);
-        getTeamsWinsBothTossAndMatch(matches);
+        getTeamsWinsBothTossAndMatch(matches);*/
+        getTopEconomicalBowlersIn2015(matches,deliveries);
+
+        //AdditionalScenarios.topPartnerships(deliveries);
+        //AdditionalScenarios.highestRunChase(matches,deliveries);
+        //AdditionalScenarios.bowlersAgainstVirat(deliveries);
     }
 
     private static List<Delivery> getDeliveriesData() {
@@ -219,43 +224,56 @@ public class Main {
         }
     }
 
-    private static void getTopEconomicalBowlersIn2015(List<Match> matches, List<Delivery> deliveries){
-        System.out.println("For the year 2015 get the top economical bowlers.");
+    private static void getTopEconomicalBowlersIn2015(List<Match> matches, List<Delivery> deliveries) {
+        System.out.println("Top 5 Economical Bowlers (2015):");
 
-        TreeMap<Float,String> economicalBowlers = new TreeMap<>();
         Set<String> matchIds = new HashSet<>();
         Map<String, DeliveryDetails> totalRunsAndLegalBalls = new HashMap<>();
 
-        for (Match match : matches){
-            if(Objects.equals(match.getSeason(), SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER)){
+        for (Match match : matches) {
+            if (Objects.equals(match.getSeason(), SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER)) {
                 matchIds.add(match.getId());
             }
         }
 
-        for (Delivery delivery : deliveries){
-            if (matchIds.contains(delivery.getMatchId())){
-
-                int totalRuns = delivery.getWideRuns()+delivery.getNoBallRuns()+
-                        delivery.getPenaltyRuns()+delivery.getBatsmanRuns();
-                int legalDeliveries = (delivery.getWideRuns()==0 && delivery.getNoBallRuns()==0) ? 1 : 0;
+        for (Delivery delivery : deliveries) {
+            if (matchIds.contains(delivery.getMatchId())) {
                 String bowler = delivery.getBowler();
+                int totalRuns = delivery.getWideRuns() + delivery.getNoBallRuns() +
+                        delivery.getPenaltyRuns() + delivery.getBatsmanRuns();
+                int legalDeliveries = (delivery.getWideRuns() == 0 && delivery.getNoBallRuns() == 0) ? 1 : 0;
+
                 totalRunsAndLegalBalls.putIfAbsent(bowler, new DeliveryDetails());
                 DeliveryDetails deliveryDetails = totalRunsAndLegalBalls.get(bowler);
-                deliveryDetails.setTotalRunsScored(deliveryDetails.getTotalRunsScored()+totalRuns);
-                deliveryDetails.setTotalLegalDeliveries(deliveryDetails.getTotalLegalDeliveries()+legalDeliveries);
-                totalRunsAndLegalBalls.put(bowler,deliveryDetails);
+                deliveryDetails.setTotalRunsScored(deliveryDetails.getTotalRunsScored() + totalRuns);
+                deliveryDetails.setTotalLegalDeliveries(deliveryDetails.getTotalLegalDeliveries() + legalDeliveries);
             }
         }
 
-        for (Map.Entry<String,DeliveryDetails> entry : totalRunsAndLegalBalls.entrySet()){
-            String economicalBowler = entry.getKey();
-            float economy = (float) (totalRunsAndLegalBalls.get(economicalBowler).getTotalRunsScored() * 6) /
-                    totalRunsAndLegalBalls.get(economicalBowler).getTotalLegalDeliveries();
-            economicalBowlers.put(economy,economicalBowler);
+        PriorityQueue<Map.Entry<String, Float>> pq = new PriorityQueue<>(
+                (a, b) -> Float.compare(b.getValue(), a.getValue())
+        );
+
+        for (Map.Entry<String, DeliveryDetails> entry : totalRunsAndLegalBalls.entrySet()) {
+            String bowler = entry.getKey();
+            DeliveryDetails details = entry.getValue();
+
+            float economy = (float) details.getTotalRunsScored() * 6 / details.getTotalLegalDeliveries();
+            pq.offer(new AbstractMap.SimpleEntry<>(bowler, economy));
+
+            if (pq.size() > 5) {
+                pq.poll();
+            }
         }
 
-        for (Map.Entry<Float, String> entry : economicalBowlers.entrySet()) {
-            System.out.println(entry.getKey() + ": " + entry.getValue());
+        List<Map.Entry<String, Float>> topEconomical = new ArrayList<>();
+        while (!pq.isEmpty()) {
+            topEconomical.add(pq.poll());
+        }
+        topEconomical.sort(Map.Entry.comparingByValue());
+
+        for (Map.Entry<String, Float> entry : topEconomical) {
+            System.out.println(entry.getKey()+entry.getValue());
         }
     }
 
