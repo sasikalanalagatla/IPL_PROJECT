@@ -80,12 +80,13 @@ public class Main {
         List<Match> matches = getMatchesData();
         List<Delivery> deliveries = getDeliveriesData();
 
-        getAllMatchesPlayedPerYear(matches);
-        getAllTimeMatchWinsByTeam(matches);
-        getAllExtraRunsConcededIn2016(matches,deliveries);
+        //getAllMatchesPlayedPerYear(matches);
+        //getAllTimeMatchWinsByTeam(matches);
+        //getAllExtraRunsConcededIn2016(matches,deliveries);
         getTopEconomicalBowlersIn2015(matches,deliveries);
-        getTeamsWinsBothTossAndMatch(matches);
+        //getTeamsWinsBothTossAndMatch(matches);
 
+        AdditionalScenarios.getTopEconomicalBowlersAgainstVirat(matches,deliveries);
     }
 
     private static List<Delivery> getDeliveriesData() {
@@ -223,53 +224,45 @@ public class Main {
     private static void getTopEconomicalBowlersIn2015(List<Match> matches, List<Delivery> deliveries) {
         System.out.println("Top 5 Economical Bowlers (2015):");
 
-        Set<String> matchIds = new HashSet<>();
+        Set<String> matchIds2015 = new HashSet<>();
         Map<String, DeliveryDetails> totalRunsAndLegalBalls = new HashMap<>();
 
         for (Match match : matches) {
             if (Objects.equals(match.getSeason(), SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER)) {
-                matchIds.add(match.getId());
+                matchIds2015.add(match.getId());
             }
         }
 
         for (Delivery delivery : deliveries) {
-            if (matchIds.contains(delivery.getMatchId())) {
+            if (matchIds2015.contains(delivery.getMatchId())) {
                 String bowler = delivery.getBowler();
                 int totalRuns = delivery.getWideRuns() + delivery.getNoBallRuns() +
                         delivery.getPenaltyRuns() + delivery.getBatsmanRuns();
                 int legalDeliveries = (delivery.getWideRuns() == 0 && delivery.getNoBallRuns() == 0) ? 1 : 0;
 
                 totalRunsAndLegalBalls.putIfAbsent(bowler, new DeliveryDetails());
-                DeliveryDetails deliveryDetails = totalRunsAndLegalBalls.get(bowler);
-                deliveryDetails.setTotalRunsScored(deliveryDetails.getTotalRunsScored() + totalRuns);
-                deliveryDetails.setTotalLegalDeliveries(deliveryDetails.getTotalLegalDeliveries() + legalDeliveries);
+                DeliveryDetails details = totalRunsAndLegalBalls.get(bowler);
+                details.setTotalRunsScored(details.getTotalRunsScored() + totalRuns);
+                details.setTotalLegalDeliveries(details.getTotalLegalDeliveries() + legalDeliveries);
             }
         }
 
-        PriorityQueue<Map.Entry<String, Float>> pq = new PriorityQueue<>(
-                (a, b) -> Float.compare(b.getValue(), a.getValue())
-        );
-
+        Map<String, Float> bowlerEconomyMap = new HashMap<>();
         for (Map.Entry<String, DeliveryDetails> entry : totalRunsAndLegalBalls.entrySet()) {
-            String bowler = entry.getKey();
             DeliveryDetails details = entry.getValue();
-
+            if (details.getTotalLegalDeliveries() == 0) continue;
             float economy = (float) details.getTotalRunsScored() * 6 / details.getTotalLegalDeliveries();
-            pq.offer(new AbstractMap.SimpleEntry<>(bowler, economy));
-
-            if (pq.size() > 5) {
-                pq.poll();
-            }
+            bowlerEconomyMap.put(entry.getKey(), economy);
         }
 
-        List<Map.Entry<String, Float>> topEconomical = new ArrayList<>();
-        while (!pq.isEmpty()) {
-            topEconomical.add(pq.poll());
-        }
-        topEconomical.sort(Map.Entry.comparingByValue());
+        List<Map.Entry<String, Float>> economyList = new ArrayList<>(bowlerEconomyMap.entrySet());
+        economyList.sort(Map.Entry.comparingByValue());
 
-        for (Map.Entry<String, Float> entry : topEconomical) {
-            System.out.println(entry.getKey()+entry.getValue());
+        int count = 0;
+        for (Map.Entry<String, Float> entry : economyList) {
+            System.out.println(entry.getKey() + ": " + entry.getValue());
+            count++;
+            if (count == 5) break;
         }
     }
 
