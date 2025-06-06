@@ -293,10 +293,10 @@ public class Main {
     }
     private static int squareOf(int n){
         int res = 0;
-        while (n>0){
-            int num=n%10;
-            res+=(num*num);
-            n=n/10;
+        while (n > 0){
+            int num = n % 10;
+            res += (num * num);
+            n = n / 10;
         }
         return res;
     }
