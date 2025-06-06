@@ -49,6 +49,7 @@ public class Main {
     private static final String SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER = "2015";
     private static final String NO_RESULT = "no result";
     private static final int SIX = 6;
+    public static final String VIRAT_KOHLI="V Kohli";
 
     private static final String MATCHES_PATH = "src/data/matches.csv";
     private static final String DELIVERIES_PATH = "src/data/deliveries.csv";
@@ -337,6 +338,157 @@ public class Main {
                     System.out.println("  " + playerEntry.getKey() + " - " + playerEntry.getValue() + " sixes");
                 }
             }
+        }
+    }
+
+    public static void  topPartnerships(List<Delivery> deliveries){
+        Map<String,Integer> partnerShips = new HashMap<>();
+        Map<String, Integer> ongoingPartnerships = new HashMap<>();
+
+        for (Delivery delivery : deliveries) {
+            int innings = delivery.getInning();
+            String batsman = delivery.getBatsman();
+            String non_striker = delivery.getNonStriker();
+            List<String> battingPair = Arrays.asList(batsman, non_striker);
+            Collections.sort(battingPair);
+
+            String partnershipKey = "MatchID: " + delivery.getMatchId() + " Innings: " + innings + " " +
+                    battingPair.get(0) + " & " + battingPair.get(1);
+            ongoingPartnerships.put(partnershipKey,
+                    ongoingPartnerships.getOrDefault(partnershipKey, 0) + delivery.getTotalRuns());
+
+            String playerDismissed = delivery.getPlayerDismissed().equals(" ") ? " " : delivery.getPlayerDismissed();
+
+            if (playerDismissed.equals(batsman) || playerDismissed.equals(non_striker)) {
+                partnerShips.put(partnershipKey, ongoingPartnerships.get(partnershipKey));
+            }else {
+                int currentIndex = deliveries.indexOf(delivery);
+                boolean isLastDelivery = currentIndex == deliveries.size() - 1;
+                boolean inningsEnded = false;
+
+                if (!isLastDelivery) {
+                    Delivery nextDelivery = deliveries.get(currentIndex + 1);
+                    if (!nextDelivery.getMatchId().equals(delivery.getMatchId()) ||
+                            nextDelivery.getInning() != innings) {
+                        inningsEnded = true;
+                    }
+                } else {
+                    inningsEnded = true;
+                }
+
+                if (inningsEnded) {
+                    partnerShips.put(partnershipKey, ongoingPartnerships.get(partnershipKey));
+                    ongoingPartnerships.remove(partnershipKey);
+                }
+            }
+        }
+        List<Map.Entry<String, Integer>> sortedPartnerships = new ArrayList<>(partnerShips.entrySet());
+        sortedPartnerships.sort((a, b) -> b.getValue() - a.getValue());
+
+        System.out.println("Top 5 Partnerships:");
+        for (int i = 0; i < Math.min(5, sortedPartnerships.size()); i++) {
+            Map.Entry<String, Integer> entry = sortedPartnerships.get(i);
+            System.out.println(entry.getKey() + " Runs: " + entry.getValue());
+        }
+    }
+
+    public static void highestRunChase(List<Match> matches, List<Delivery> deliveries) {
+        Set<String> matchIds = new HashSet<>();
+        Map<String, Integer> secondInningsScore = new HashMap<>();
+
+        for (Match match : matches){
+            String bowlingTeamFirstInnings;
+            if ("bat".equalsIgnoreCase(match.getTossDecision())) {
+                bowlingTeamFirstInnings = match.getTossWinner().equals(match.getTeam1()) ?
+                        match.getTeam2() : match.getTeam1();
+            } else {
+                bowlingTeamFirstInnings = match.getTossWinner();
+            }
+            if (bowlingTeamFirstInnings.equals(match.getWinner())){
+                matchIds.add(match.getId());
+            }
+        }
+
+        Map<String, Integer> currentMatchScore = new HashMap<>();
+
+        for (Delivery delivery : deliveries) {
+            if (delivery.getInning() == 2 && matchIds.contains(delivery.getMatchId())) {
+                String team = delivery.getBattingTeam();
+                String matchKey = delivery.getMatchId() + "_" + team;
+
+                int newTotal = currentMatchScore.getOrDefault(matchKey, 0) + delivery.getTotalRuns();
+                currentMatchScore.put(matchKey, newTotal);
+
+                int currentHighest = secondInningsScore.getOrDefault(team, 0);
+                if (newTotal > currentHighest) {
+                    secondInningsScore.put(team, newTotal);
+                }
+            }
+        }
+        Map.Entry<String, Integer> maxEntry = null;
+
+        for (Map.Entry<String, Integer> entry : secondInningsScore.entrySet()) {
+            if (maxEntry == null || entry.getValue() > maxEntry.getValue()) {
+                maxEntry = entry;
+            }
+        }
+        assert maxEntry != null;
+        System.out.println(maxEntry.getKey() + " " + maxEntry.getValue());
+    }
+
+    public static void bowlersAgainstVirat(List<Delivery> deliveries){
+        Set<String> bowlersAgainstVirat = new HashSet<>();
+        for (Delivery delivery : deliveries){
+            if (Objects.equals(delivery.getBatsman(), VIRAT_KOHLI)){
+                bowlersAgainstVirat.add(delivery.getBowler());
+            }
+        }
+        for (String s : bowlersAgainstVirat){
+            System.out.println(s);
+        }
+    }
+
+    public static void getTopEconomicalBowlersAgainstVirat(List<Match> matches, List<Delivery> deliveries) {
+        System.out.println("Top 5 Economical Bowlers against Virat Kohli:");
+
+        Map<String, Main.DeliveryDetails> totalRunsAndLegalBalls = new HashMap<>();
+
+        for (Delivery delivery : deliveries) {
+            if (delivery.getBatsman().equals("V Kohli")) {
+                String bowler = delivery.getBowler();
+                int totalRuns = delivery.getWideRuns() + delivery.getNoBallRuns() +
+                        delivery.getPenaltyRuns() + delivery.getBatsmanRuns();
+                int legalDeliveries = (delivery.getWideRuns() == 0 && delivery.getNoBallRuns() == 0) ? 1 : 0;
+
+                totalRunsAndLegalBalls.putIfAbsent(bowler, new Main.DeliveryDetails());
+                Main.DeliveryDetails deliveryDetails = totalRunsAndLegalBalls.get(bowler);
+                deliveryDetails.setTotalRunsScored(deliveryDetails.getTotalRunsScored() + totalRuns);
+                deliveryDetails.setTotalLegalDeliveries(deliveryDetails.getTotalLegalDeliveries() + legalDeliveries);
+            }
+        }
+
+        Map<String, Float> bowlerEconomyMap = new HashMap<>();
+        for (Map.Entry<String, Main.DeliveryDetails> entry : totalRunsAndLegalBalls.entrySet()) {
+            String bowler = entry.getKey();
+            Main.DeliveryDetails details = entry.getValue();
+            if (details.getTotalLegalDeliveries() == 0) continue;
+
+            if (details.getTotalLegalDeliveries() > 0) {
+                float economy = (float) details.getTotalRunsScored() * 6 / details.getTotalLegalDeliveries();
+                if (economy > 0) {
+                    bowlerEconomyMap.put(bowler,economy);
+                }
+            }
+        }
+
+        List<Map.Entry<String, Float>> economyList = new ArrayList<>(bowlerEconomyMap.entrySet());
+        economyList.sort(Map.Entry.comparingByValue());
+
+        int count = 0;
+        for (Map.Entry<String, Float> entry : economyList) {
+            System.out.println(entry.getKey() + ": " + entry.getValue());
+            count++;
+            if (count == 5) break;
         }
     }
 }
