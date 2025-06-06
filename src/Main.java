@@ -48,6 +48,7 @@ public class Main {
     private static final String SEASON_SPECIFIED_FOR_EXTRA_RUNS = "2016";
     private static final String SEASON_SPECIFIED_FOR_ECONOMICAL_BOWLER = "2015";
     private static final String NO_RESULT = "no result";
+    private static final int SIX = 6;
 
     private static final String MATCHES_PATH = "src/data/matches.csv";
     private static final String DELIVERIES_PATH = "src/data/deliveries.csv";
@@ -85,6 +86,8 @@ public class Main {
         getAllExtraRunsConcededIn2016(matches,deliveries);
         getTopEconomicalBowlersIn2015(matches,deliveries);
         getTeamsWinsBothTossAndMatch(matches);
+        System.out.println(happyNumber(20));
+        getAllPlayersHavingMoreSixes(matches,deliveries);
     }
 
     private static List<Delivery> getDeliveriesData() {
@@ -215,7 +218,7 @@ public class Main {
         }
 
         for (Map.Entry<String, Integer> entry : extraRuns.entrySet()){
-            System.out.println(entry.getKey()+": "+entry.getValue());
+            System.out.println(entry.getKey() + ": " + entry.getValue());
         }
     }
 
@@ -271,11 +274,69 @@ public class Main {
 
         for (Match match : matches){
             if (Objects.equals(match.getTossWinner(),match.getWinner())){
-                teamWinsBothTossAndMatch.put(match.getTossWinner(),teamWinsBothTossAndMatch.getOrDefault(match.getTossWinner(),0)+1);
+                teamWinsBothTossAndMatch.put(match.getTossWinner(),
+                        teamWinsBothTossAndMatch.getOrDefault(match.getTossWinner(),0)+1);
             }
         }
         for(Map.Entry<String,Integer> entry : teamWinsBothTossAndMatch.entrySet()){
             System.out.println(entry.getKey()+": "+entry.getValue());
+        }
+    }
+
+    private static boolean happyNumber(int n){
+        Set<Integer> num = new HashSet<>();
+        while (!num.contains(n)){
+            num.add(n);
+            n = squareOf(n);
+        }
+        return n == 1;
+    }
+    private static int squareOf(int n){
+        int res = 0;
+        while (n>0){
+            int num=n%10;
+            res+=(num*num);
+            n=n/10;
+        }
+        return res;
+    }
+
+    private static void getAllPlayersHavingMoreSixes(List<Match> matches, List<Delivery> deliveries){
+        Map<String,String> matchIdWithSeason = new HashMap<>();
+        Map<String, Map<String, Integer>> playerHavingMoreSixes = new HashMap<>();
+
+        for (Match match : matches){
+            matchIdWithSeason.put(match.getId(),match.getSeason());
+        }
+
+        for (Delivery delivery : deliveries) {
+            if (!matchIdWithSeason.containsKey(delivery.getMatchId())) continue;
+            String season = matchIdWithSeason.get(delivery.getMatchId());
+            String team = delivery.getBattingTeam();
+            String batsman = delivery.getBatsman();
+
+            if (delivery.getBatsmanRuns() == SIX) {
+                String groupKey = "Season: " + season + " | Team: " + team;
+
+                playerHavingMoreSixes.putIfAbsent(groupKey, new HashMap<>());
+                Map<String, Integer> playerSixesMap = playerHavingMoreSixes.get(groupKey);
+
+                playerSixesMap.put(batsman, playerSixesMap.getOrDefault(batsman, 0) + 1);
+            }
+        }
+
+        System.out.println("Players with most sixes per team per season:");
+        for (Map.Entry<String, Map<String, Integer>> entry : playerHavingMoreSixes.entrySet()) {
+            String groupKey = entry.getKey();
+            Map<String, Integer> playerSixesMap = entry.getValue();
+            int maxSixes = Collections.max(playerSixesMap.values());
+
+            System.out.println(groupKey);
+            for (Map.Entry<String, Integer> playerEntry : playerSixesMap.entrySet()) {
+                if (playerEntry.getValue() == maxSixes) {
+                    System.out.println("  " + playerEntry.getKey() + " - " + playerEntry.getValue() + " sixes");
+                }
+            }
         }
     }
 }
