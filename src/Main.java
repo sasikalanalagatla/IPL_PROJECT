@@ -80,16 +80,12 @@ public class Main {
         List<Match> matches = getMatchesData();
         List<Delivery> deliveries = getDeliveriesData();
 
-        /*getAllMatchesPlayedPerYear(matches);
+        getAllMatchesPlayedPerYear(matches);
         getAllTimeMatchWinsByTeam(matches);
         getAllExtraRunsConcededIn2016(matches,deliveries);
         getTopEconomicalBowlersIn2015(matches,deliveries);
-        getTeamsWinsBothTossAndMatch(matches);*/
-        getTopEconomicalBowlersIn2015(matches,deliveries);
+        getTeamsWinsBothTossAndMatch(matches);
 
-        //AdditionalScenarios.topPartnerships(deliveries);
-        //AdditionalScenarios.highestRunChase(matches,deliveries);
-        //AdditionalScenarios.bowlersAgainstVirat(deliveries);
     }
 
     private static List<Delivery> getDeliveriesData() {
