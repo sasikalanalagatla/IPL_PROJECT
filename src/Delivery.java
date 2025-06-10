@@ -18,8 +18,6 @@ public class Delivery {
     private int extraRuns;
     private int totalRuns;
     private String playerDismissed;
-    private String dismissalKind;
-    private String fielder;
 
     public String getMatchId() {
         return matchId;
@@ -173,19 +171,4 @@ public class Delivery {
         this.playerDismissed = playerDismissed;
     }
 
-    public String getDismissalKind() {
-        return dismissalKind;
-    }
-
-    public void setDismissalKind(String dismissalKind) {
-        this.dismissalKind = dismissalKind;
-    }
-
-    public String getFielder() {
-        return fielder;
-    }
-
-    public void setFielder(String fielder) {
-        this.fielder = fielder;
-    }
 }
