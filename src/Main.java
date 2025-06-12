@@ -2,8 +2,11 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.*;
+import java.util.logging.Logger;
 
 public class Main {
+    private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
+
     private static final int MATCH_ID = 0;
     private static final int MATCH_SEASON = 1;
     private static final int MATCH_TEAM1 = 4;
@@ -40,9 +43,6 @@ public class Main {
         int totalRunsScored;
         int totalLegalDeliveries;
 
-        public DeliveryData() {
-        }
-
         public int getTotalRunsScored() {
             return totalRunsScored;
         }
@@ -61,30 +61,58 @@ public class Main {
     }
 
     public static void main(String[] args) {
+        LOGGER.info("Starting AdditionalScenarios in IPL Application...");
+
         List<Match> matches = getMatchesData();
         List<Delivery> deliveries = getDeliveriesData();
+        LOGGER.info("CSV data read successfully.");
 
+        LOGGER.info("Executing Scenario 1: Matches played per year");
         findAllMatchesPlayedPerYear(matches);
+
+        LOGGER.info("Executing Scenario 2: Matches won by each team");
         findAllTimeMatchWinsByTeam(matches);
-        findAllExtraRunsConcededIn2016(matches,deliveries);
-        findTopEconomicalBowlersIn2015(matches,deliveries);
+
+        LOGGER.info("Executing Scenario 3: Extra runs conceded in 2016");
+        findAllExtraRunsConcededIn2016(matches, deliveries);
+
+        LOGGER.info("Executing Scenario 4: Top economical bowlers in 2015");
+        findTopEconomicalBowlersIn2015(matches, deliveries);
+
+        LOGGER.info("Executing Scenario 5: Teams wins both Toss and Match");
         findTeamsWinsBothTossAndMatch(matches);
-        System.out.println(happyNumber(20));
-        findAllPlayersHavingMoreSixesWithVenue(matches,deliveries);
-        findHighestRunChase(matches,deliveries);
+
+        LOGGER.info("Executing Scenario 6: Player having more sixes in match with venue");
+        findAllPlayersHavingMoreSixesWithVenue(matches, deliveries);
+
+        LOGGER.info("Executing Scenario 7: Highest run chase in IPL");
+        findHighestRunChase(matches, deliveries);
+
+        LOGGER.info("Executing Scenario 8: Top five partnerships in IPL");
         findTopFivePartnerships(deliveries);
+
+        LOGGER.info("Executing Scenario 9: Bowlers against Virat Kohli");
         findBowlersAgainstVirat(deliveries);
-        findTopEconomicalBowlersAgainstVirat(matches,deliveries);
+
+        LOGGER.info("Executing Scenario 7: Top Bowlers against Virat Kohli");
+        findTopEconomicalBowlersAgainstVirat(deliveries);
+
+        LOGGER.info("All scenarios processed successfully.");
+        LOGGER.info(() -> "Is 20 a happy number? " + happyNumber(20));
     }
 
     private static List<Delivery> getDeliveriesData() {
         List<Delivery> deliveries = new ArrayList<>();
 
         try (BufferedReader br = new BufferedReader(new FileReader("src/data/deliveries.csv"))) {
+            LOGGER.info("Reading delivery data from CSV...");
+
             String line = br.readLine();
+
             while ((line = br.readLine()) != null) {
                 String[] values = line.split(",");
                 Delivery delivery = new Delivery();
+
                 delivery.setMatchId(values[DELIVERY_MATCH_ID]);
                 delivery.setInning(Integer.parseInt(values[DELIVERY_INNING]));
                 delivery.setBattingTeam(values[DELIVERY_BATTING_TEAM]);
@@ -107,8 +135,9 @@ public class Main {
                 deliveries.add(delivery);
             }
         } catch (IOException e) {
-            System.out.println(e.getMessage());
+            LOGGER.severe(() -> "Error reading deliveries.csv: " + e.getMessage());
         }
+        LOGGER.info("Delivery data loaded successfully");
         return deliveries;
     }
 
@@ -116,7 +145,10 @@ public class Main {
         List<Match> matches = new ArrayList<>();
 
         try (BufferedReader br = new BufferedReader(new FileReader("src/data/matches.csv"))) {
+            LOGGER.info("Reading match data from CSV...");
+
             String line = br.readLine();
+
             while ((line = br.readLine()) != null) {
                 String[] values = line.split(",");
 
@@ -137,73 +169,84 @@ public class Main {
                 matches.add(match);
             }
         } catch (IOException e) {
-            System.out.println(e.getMessage());
+            LOGGER.severe(() -> "Error reading matches.csv: " + e.getMessage());
         }
+        LOGGER.info("Match data loaded successfully");
         return matches;
     }
 
-    private static void findAllMatchesPlayedPerYear(List<Match> matches){
+    private static void findAllMatchesPlayedPerYear(List<Match> matches) {
         Map<String, Integer> seasonAndMatchesPlayedPerYear = new HashMap<>();
 
-        for (Match match : matches){
+        for (Match match : matches) {
             String season = match.getSeason();
             seasonAndMatchesPlayedPerYear.put(season, seasonAndMatchesPlayedPerYear.getOrDefault(season, 0) + 1);
         }
 
-        System.out.println("Number of matches played per year of all the years in IPL.");
+        LOGGER.info("Number of matches played per year of all the years in IPL.");
+
         for (Map.Entry<String, Integer> entry : seasonAndMatchesPlayedPerYear.entrySet()) {
-            System.out.println(entry.getKey() + ": " + entry.getValue() + " matches");
+            LOGGER.info(entry.getKey() + ": " + entry.getValue() + " matches");
         }
     }
 
-    private static void findAllTimeMatchWinsByTeam(List<Match> matches){
-        Map<String,Integer> winningMatchesAndCount = new HashMap<>();
+    private static void findAllTimeMatchWinsByTeam(List<Match> matches) {
+        Map<String, Integer> winningMatchesAndCount = new HashMap<>();
 
-        for (Match match : matches){
+        for (Match match : matches) {
             String winner = match.getWinner();
             String result = match.getResult();
-            if(winner.isEmpty() && Objects.equals(result, "NO_RESULT")) {
+
+            if (winner.isEmpty() && Objects.equals(result, "NO_RESULT")) {
                 winner = "NO_RESULT";
             }
-            winningMatchesAndCount.put(winner,winningMatchesAndCount.getOrDefault(winner,0)+1);
+
+            winningMatchesAndCount.put(winner, winningMatchesAndCount.getOrDefault(winner, 0) + 1);
         }
 
-        System.out.println("Number of matches won of all teams over all the years of IPL.");
-        for(Map.Entry<String,Integer> entry : winningMatchesAndCount.entrySet()){
-            System.out.println(entry.getKey()+": "+entry.getValue());
+        LOGGER.info("Number of matches won of all teams over all the years of IPL.");
+
+        for (Map.Entry<String, Integer> entry : winningMatchesAndCount.entrySet()) {
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
         }
     }
 
     private static void findAllExtraRunsConcededIn2016(List<Match> matches, List<Delivery> deliveries) {
-        Map<String,Integer> bowlingTeamWithExtraRuns = new HashMap<>();
+        Map<String, Integer> bowlingTeamWithExtraRuns = new HashMap<>();
         Set<String> matchIds = new HashSet<>();
 
-        for (Match match : matches){
+        for (Match match : matches) {
             String season = match.getSeason();
-            if(Objects.equals(season,"2016")) {
+
+            if (Objects.equals(season, "2016")) {
                 matchIds.add(match.getId());
             }
         }
-        for (Delivery delivery : deliveries){
-            if (matchIds.contains(delivery.getMatchId())){
+
+        for (Delivery delivery : deliveries) {
+            if (matchIds.contains(delivery.getMatchId())) {
                 String bowlingTeam = delivery.getBowlingTeam();
                 int runs = delivery.getExtraRuns();
-                bowlingTeamWithExtraRuns.put(bowlingTeam,bowlingTeamWithExtraRuns.getOrDefault(bowlingTeam,0)+runs);
+
+                bowlingTeamWithExtraRuns.put(bowlingTeam, bowlingTeamWithExtraRuns.getOrDefault(bowlingTeam, 0) + runs);
             }
         }
 
-        System.out.println("For the year 2016 get the extra runs conceded per team.");
-        for (Map.Entry<String, Integer> entry : bowlingTeamWithExtraRuns.entrySet()){
-            System.out.println(entry.getKey() + ": " + entry.getValue());
+        LOGGER.info("For the year 2016 get the extra runs conceded per team.");
+
+        for (Map.Entry<String, Integer> entry : bowlingTeamWithExtraRuns.entrySet()) {
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
         }
     }
 
     private static void findTopEconomicalBowlersIn2015(List<Match> matches, List<Delivery> deliveries) {
         Set<String> matchIds = new HashSet<>();
         Map<String, DeliveryData> bowlerAndDeliveryData = new HashMap<>();
+        Map<String, Float> bowlerEconomy = new HashMap<>();
+        int count = 0;
 
         for (Match match : matches) {
-            if (Objects.equals(match.getSeason(),"2015")) {
+            if (Objects.equals(match.getSeason(), "2015")) {
                 matchIds.add(match.getId());
             }
         }
@@ -222,10 +265,11 @@ public class Main {
             }
         }
 
-        Map<String, Float> bowlerEconomy = new HashMap<>();
         for (Map.Entry<String, DeliveryData> entry : bowlerAndDeliveryData.entrySet()) {
             DeliveryData deliveryData = entry.getValue();
+
             if (deliveryData.getTotalLegalDeliveries() == 0) continue;
+
             float economy = (float) (deliveryData.getTotalRunsScored() * 6) / deliveryData.getTotalLegalDeliveries();
             bowlerEconomy.put(entry.getKey(), economy);
         }
@@ -233,58 +277,65 @@ public class Main {
         List<Map.Entry<String, Float>> bowlerWithEconomy = new ArrayList<>(bowlerEconomy.entrySet());
         bowlerWithEconomy.sort(Map.Entry.comparingByValue());
 
-        System.out.println("Top 5 Economical Bowlers (2015):");
-        int count = 0;
+        LOGGER.info("Top 5 Economical Bowlers (2015):");
+
         for (Map.Entry<String, Float> entry : bowlerWithEconomy) {
-            System.out.println(entry.getKey() + ": " + entry.getValue());
-            count++;
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
+
+            count = count + 1;
             if (count == 5) break;
         }
     }
 
-    private static void findTeamsWinsBothTossAndMatch(List<Match> matches){
-        Map<String,Integer> teamWinsBothTossAndMatch = new HashMap<>();
+    private static void findTeamsWinsBothTossAndMatch(List<Match> matches) {
+        Map<String, Integer> teamWinsBothTossAndMatch = new HashMap<>();
 
-        for (Match match : matches){
-            if (Objects.equals(match.getTossWinner(),match.getWinner())){
+        for (Match match : matches) {
+            if (Objects.equals(match.getTossWinner(), match.getWinner())) {
                 teamWinsBothTossAndMatch.put(match.getTossWinner(),
-                        teamWinsBothTossAndMatch.getOrDefault(match.getTossWinner(),0)+1);
+                        teamWinsBothTossAndMatch.getOrDefault(match.getTossWinner(), 0) + 1);
             }
         }
 
-        System.out.println("Teams which wins both toss and game");
-        for(Map.Entry<String,Integer> entry : teamWinsBothTossAndMatch.entrySet()){
-            System.out.println(entry.getKey()+": "+entry.getValue());
+        LOGGER.info("Teams which wins both toss and game");
+
+        for (Map.Entry<String, Integer> entry : teamWinsBothTossAndMatch.entrySet()) {
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
         }
     }
 
-    private static boolean happyNumber(int n){
+    private static boolean happyNumber(int num) {
         Set<Integer> uniqueNumbers = new HashSet<>();
-        while (!uniqueNumbers.contains(n)){
-            uniqueNumbers.add(n);
-            n = squareOf(n);
+
+        while (!uniqueNumbers.contains(num)) {
+            uniqueNumbers.add(num);
+            num = squareOf(num);
         }
-        return n == 1;
+
+        return num == 1;
     }
-    private static int squareOf(int n){
+
+    private static int squareOf(int n) {
         int result = 0;
-        while (n > 0){
+
+        while (n > 0) {
             int digit = n % 10;
             result += (digit * digit);
             n = n / 10;
         }
+
         return result;
     }
 
-    public static void  findTopFivePartnerships(List<Delivery> deliveries){
-        Map<String,Integer> batterNonStrickerAndPartnershipRuns = new HashMap<>();
+    public static void findTopFivePartnerships(List<Delivery> deliveries) {
+        Map<String, Integer> batterNonStrickerAndPartnershipRuns = new HashMap<>();
         Map<String, Integer> activePartnershipToCurrentRuns = new HashMap<>();
 
         for (Delivery delivery : deliveries) {
             int innings = delivery.getInning();
             String batsman = delivery.getBatsman();
-            String non_striker = delivery.getNonStriker();
-            List<String> battingPair = Arrays.asList(batsman, non_striker);
+            String nonStriker = delivery.getNonStriker();
+            List<String> battingPair = Arrays.asList(batsman, nonStriker);
             Collections.sort(battingPair);
 
             String partnershipKey = "MatchID: " + delivery.getMatchId() + " Innings: " + innings + " " +
@@ -293,18 +344,19 @@ public class Main {
                     activePartnershipToCurrentRuns.getOrDefault(partnershipKey, 0) +
                             delivery.getTotalRuns());
 
-            String playerDismissed = delivery.getPlayerDismissed().equals(" ") ? " " : delivery.getPlayerDismissed();
+            String playerDismissed = delivery.getPlayerDismissed() == null ? " " : delivery.getPlayerDismissed();
 
-            if (playerDismissed.equals(batsman) || playerDismissed.equals(non_striker)) {
+            if (playerDismissed.equals(batsman) || playerDismissed.equals(nonStriker)) {
                 batterNonStrickerAndPartnershipRuns.put(partnershipKey,
                         activePartnershipToCurrentRuns.get(partnershipKey));
-            }else {
+            } else {
                 int currentIndex = deliveries.indexOf(delivery);
                 boolean isLastDelivery = currentIndex == deliveries.size() - 1;
                 boolean inningsEnded = false;
 
                 if (!isLastDelivery) {
                     Delivery nextDelivery = deliveries.get(currentIndex + 1);
+
                     if (!nextDelivery.getMatchId().equals(delivery.getMatchId()) ||
                             nextDelivery.getInning() != innings) {
                         inningsEnded = true;
@@ -320,35 +372,39 @@ public class Main {
                 }
             }
         }
+
         List<Map.Entry<String, Integer>> sortedPartnerships = new
                 ArrayList<>(batterNonStrickerAndPartnershipRuns.entrySet());
         sortedPartnerships.sort((a, b) -> b.getValue() - a.getValue());
 
-        System.out.println("Top 5 Partnerships:");
+        LOGGER.info("Top 5 Partnerships:");
+
         for (int i = 0; i < Math.min(5, sortedPartnerships.size()); i++) {
             Map.Entry<String, Integer> entry = sortedPartnerships.get(i);
-            System.out.println(entry.getKey() + " Runs: " + entry.getValue());
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
         }
     }
 
     public static void findHighestRunChase(List<Match> matches, List<Delivery> deliveries) {
         Set<String> matchIds = new HashSet<>();
         Map<String, Integer> teamAndSecondInningsScore = new HashMap<>();
+        Map<String, Integer> matchIdTeamAndCurrentMatchScore = new HashMap<>();
+        Map.Entry<String, Integer> batterNonStrickerAndRuns = null;
 
-        for (Match match : matches){
+        for (Match match : matches) {
             String bowlingTeamFirstInnings;
+
             if ("bat".equalsIgnoreCase(match.getTossDecision())) {
                 bowlingTeamFirstInnings = match.getTossWinner().equals(match.getTeam1()) ?
                         match.getTeam2() : match.getTeam1();
             } else {
                 bowlingTeamFirstInnings = match.getTossWinner();
             }
-            if (bowlingTeamFirstInnings.equals(match.getWinner())){
+
+            if (bowlingTeamFirstInnings.equals(match.getWinner())) {
                 matchIds.add(match.getId());
             }
         }
-
-        Map<String, Integer> matchIdTeamAndCurrentMatchScore = new HashMap<>();
 
         for (Delivery delivery : deliveries) {
             if (delivery.getInning() == 2 && matchIds.contains(delivery.getMatchId())) {
@@ -358,41 +414,45 @@ public class Main {
                 int newTotal = matchIdTeamAndCurrentMatchScore.getOrDefault(matchKey, 0) +
                         delivery.getTotalRuns();
                 matchIdTeamAndCurrentMatchScore.put(matchKey, newTotal);
-
                 int currentHighest = teamAndSecondInningsScore.getOrDefault(team, 0);
+
                 if (newTotal > currentHighest) {
                     teamAndSecondInningsScore.put(team, newTotal);
                 }
             }
         }
-        Map.Entry<String, Integer> batterNonStrickerAndRuns = null;
 
         for (Map.Entry<String, Integer> entry : teamAndSecondInningsScore.entrySet()) {
             if (batterNonStrickerAndRuns == null || entry.getValue() > batterNonStrickerAndRuns.getValue()) {
                 batterNonStrickerAndRuns = entry;
             }
         }
+
         assert batterNonStrickerAndRuns != null;
-        System.out.println("Highest run chase in entire IPL");
-        System.out.println(batterNonStrickerAndRuns.getKey() + " " + batterNonStrickerAndRuns.getValue());
+
+        LOGGER.info("Highest run chase in entire IPL");
+        LOGGER.info(batterNonStrickerAndRuns.getKey() + ": " + batterNonStrickerAndRuns.getValue());
     }
 
-    public static void findBowlersAgainstVirat(List<Delivery> deliveries){
+    public static void findBowlersAgainstVirat(List<Delivery> deliveries) {
         Set<String> bowlersAgainstVirat = new HashSet<>();
-        for (Delivery delivery : deliveries){
-            if (Objects.equals(delivery.getBatsman(), "V Kohli")){
+
+        for (Delivery delivery : deliveries) {
+            if (Objects.equals(delivery.getBatsman(), "V Kohli")) {
                 bowlersAgainstVirat.add(delivery.getBowler());
             }
         }
 
-        System.out.println("Bowlers against V Kohli");
-        for (String s : bowlersAgainstVirat){
-            System.out.println(s);
+        LOGGER.info("Bowlers against V Kohli");
+
+        for (String s : bowlersAgainstVirat) {
+            LOGGER.info(s);
         }
     }
 
-    public static void findTopEconomicalBowlersAgainstVirat(List<Match> matches, List<Delivery> deliveries) {
+    public static void findTopEconomicalBowlersAgainstVirat(List<Delivery> deliveries) {
         Map<String, DeliveryData> totalRunsAndLegalBalls = new HashMap<>();
+        Map<String, Float> bowlerEconomyMap = new HashMap<>();
 
         for (Delivery delivery : deliveries) {
             if (delivery.getBatsman().equals("V Kohli")) {
@@ -408,33 +468,37 @@ public class Main {
             }
         }
 
-        Map<String, Float> bowlerEconomyMap = new HashMap<>();
         for (Map.Entry<String, DeliveryData> entry : totalRunsAndLegalBalls.entrySet()) {
             String bowler = entry.getKey();
             DeliveryData details = entry.getValue();
+
             if (details.getTotalLegalDeliveries() == 0) continue;
 
             if (details.getTotalLegalDeliveries() > 0) {
                 float economy = (float) details.getTotalRunsScored() * 6 / details.getTotalLegalDeliveries();
+
                 if (economy > 0) {
-                    bowlerEconomyMap.put(bowler,economy);
+                    bowlerEconomyMap.put(bowler, economy);
                 }
             }
         }
-
         List<Map.Entry<String, Float>> economyList = new ArrayList<>(bowlerEconomyMap.entrySet());
         economyList.sort(Map.Entry.comparingByValue());
 
-        System.out.println("Top 5 Economical Bowlers against Virat Kohli:");
+        LOGGER.info("Top 5 Economical Bowlers against                                                     " +
+                " Kohli:");
+
         int count = 0;
+
         for (Map.Entry<String, Float> entry : economyList) {
-            System.out.println(entry.getKey() + ": " + entry.getValue());
-            count++;
+            LOGGER.info(entry.getKey() + ": " + entry.getValue());
+
+            count = count + 1;
             if (count == 5) break;
         }
     }
 
-    private static void findAllPlayersHavingMoreSixesWithVenue(List<Match> matches, List<Delivery> deliveries){
+    private static void findAllPlayersHavingMoreSixesWithVenue(List<Match> matches, List<Delivery> deliveries) {
         Map<String, Map<String, String>> matchIdWithSeasonAndVenue = new HashMap<>();
         Map<String, Map<String, Integer>> playerHavingMoreSixes = new HashMap<>();
 
@@ -446,12 +510,13 @@ public class Main {
 
         for (Delivery delivery : deliveries) {
             if (!matchIdWithSeasonAndVenue.containsKey(delivery.getMatchId())) continue;
-            Map<String,String> seasonWithVenue = matchIdWithSeasonAndVenue.get(delivery.getMatchId());
+            Map<String, String> seasonWithVenue = matchIdWithSeasonAndVenue.get(delivery.getMatchId());
             String season = "";
             String venue = "";
-            for (Map.Entry<String, String> entry : seasonWithVenue.entrySet()){
-                 season = entry.getKey();
-                 venue = entry.getValue();
+
+            for (Map.Entry<String, String> entry : seasonWithVenue.entrySet()) {
+                season = entry.getKey();
+                venue = entry.getValue();
             }
 
             String team = delivery.getBattingTeam();
@@ -465,13 +530,14 @@ public class Main {
                 playerSixesMap.put(batsman, playerSixesMap.getOrDefault(batsman, 0) + 1);
             }
         }
-        System.out.println("Players with most sixes per team per season:");
 
-        for (Map.Entry<String ,Map<String , String>> entry : matchIdWithSeasonAndVenue.entrySet()){
+        LOGGER.info("Players with most sixes per team per season:");
+
+        for (Map.Entry<String, Map<String, String>> entry : matchIdWithSeasonAndVenue.entrySet()) {
             Map<String, String> matchVenueWithSeason = entry.getValue();
 
-            for (Map.Entry<String, String> idWithSeason : matchVenueWithSeason.entrySet()){
-                System.out.println(idWithSeason.getKey() + " - " + idWithSeason.getValue());
+            for (Map.Entry<String, String> idWithSeason : matchVenueWithSeason.entrySet()) {
+                LOGGER.info(idWithSeason.getKey() + " - " + idWithSeason.getValue());
             }
 
             for (Map.Entry<String, Map<String, Integer>> playerWithSixes : playerHavingMoreSixes.entrySet()) {
@@ -480,12 +546,20 @@ public class Main {
                 Map<String, Integer> playerSixesMap = playerWithSixes.getValue();
                 int maxSixes = Collections.max(playerSixesMap.values());
 
-                System.out.println(groupKey);
+                StringBuilder logBuilder = new StringBuilder();
+                logBuilder.append(groupKey).append("\n");
+
                 for (Map.Entry<String, Integer> playerEntry : playerSixesMap.entrySet()) {
                     if (playerEntry.getValue() == maxSixes) {
-                        System.out.println("  " + playerEntry.getKey() + " - " + playerEntry.getValue() + " sixes");
+                        logBuilder.append("  ")
+                                .append(playerEntry.getKey())
+                                .append(" - ")
+                                .append(playerEntry.getValue())
+                                .append(" sixes\n");
                     }
                 }
+
+                LOGGER.info(() -> logBuilder.toString().trim());
             }
         }
     }
