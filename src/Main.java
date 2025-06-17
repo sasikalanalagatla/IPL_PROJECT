@@ -1,6 +1,7 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.sql.*;
 import java.util.*;
 import java.util.logging.Logger;
 
@@ -9,16 +10,16 @@ public class Main {
 
     private static final int MATCH_ID = 0;
     private static final int MATCH_SEASON = 1;
-    private static final int MATCH_TEAM1 = 4;
-    private static final int MATCH_TEAM2 = 5;
-    private static final int MATCH_TOSS_WINNER = 6;
-    private static final int MATCH_TOSS_DECISION = 7;
-    private static final int MATCH_RESULT = 8;
-    private static final int MATCH_WINNER = 10;
-    private static final int MATCH_WIN_BY_RUNS = 11;
-    private static final int MATCH_WIN_BY_WICKETS = 12;
-    private static final int MATCH_PLAYER_OF_MATCH = 13;
-    private static final int MATCH_VENUE = 14;
+    private static final int MATCH_TEAM1 = 2;
+    private static final int MATCH_TEAM2 = 3;
+    private static final int MATCH_TOSS_WINNER = 4;
+    private static final int MATCH_TOSS_DECISION = 5;
+    private static final int MATCH_RESULT = 6;
+    private static final int MATCH_WINNER = 7;
+    private static final int MATCH_WIN_BY_RUNS = 8;
+    private static final int MATCH_WIN_BY_WICKETS = 9;
+    private static final int MATCH_PLAYER_OF_MATCH = 10;
+    private static final int MATCH_VENUE = 11;
 
     private static final int DELIVERY_MATCH_ID = 0;
     private static final int DELIVERY_INNING = 1;
@@ -63,8 +64,8 @@ public class Main {
     public static void main(String[] args) {
         LOGGER.info("Starting AdditionalScenarios in IPL Application...");
 
-        List<Match> matches = getMatchesData();
-        List<Delivery> deliveries = getDeliveriesData();
+        List<Match> matches = getMatchesDataFromDatabase();
+        List<Delivery> deliveries = getDeliveriesDataFromDatabase();
         LOGGER.info("CSV data read successfully.");
 
         LOGGER.info("Executing Scenario 1: Matches played per year");
@@ -141,6 +142,86 @@ public class Main {
         return deliveries;
     }
 
+    private static List<Match> getMatchesDataFromDatabase() {
+        List<Match> matches = new ArrayList<>();
+
+        String url = "jdbc:postgresql://localhost:5432/ipl";
+        String user = "postgres";
+        String password = "Sasikala@2361";
+
+        try {
+            Connection connection = DriverManager.getConnection(url, user, password);
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery("SELECT * FROM matches");
+
+            while (resultSet.next()) {
+                Match match = new Match();
+                match.setId(resultSet.getString("id"));
+                match.setSeason(resultSet.getString("season"));
+                match.setTeam1(resultSet.getString("team1"));
+                match.setTeam2(resultSet.getString("team2"));
+                match.setTossWinner(resultSet.getString("toss_winner"));
+                match.setTossDecision(resultSet.getString("toss_decision"));
+                match.setResult(resultSet.getString("result"));
+                match.setWinner(resultSet.getString("winner"));
+                match.setWinByRuns(resultSet.getString("win_by_runs"));
+                match.setWinByWickets(resultSet.getString("win_by_wickets"));
+                match.setPlayerOfMatch(resultSet.getString("player_of_match"));
+                match.setVenue(resultSet.getString("venue"));
+
+                matches.add(match);
+            }
+        } catch (Exception e) {
+            LOGGER.severe(() -> "Error reading matches.csv: " + e.getMessage());
+        }
+        LOGGER.info("Match data loaded successfully");
+        return matches;
+    }
+
+    private static List<Delivery> getDeliveriesDataFromDatabase() {
+        List<Delivery> deliveries = new ArrayList<>();
+
+        String url = "jdbc:postgresql://localhost:5432/ipl";
+        String user = "postgres";
+        String password = "Sasikala@2361";
+
+        try {
+            Connection connection = DriverManager.getConnection(url, user, password);
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery("SELECT * FROM deliveries");
+
+            while (resultSet.next()) {
+                Delivery delivery = new Delivery();
+                delivery.setMatchId(resultSet.getString("match_id"));
+                delivery.setInning(resultSet.getInt("inning"));
+                delivery.setBattingTeam(resultSet.getString("batting_team"));
+                delivery.setBowlingTeam(resultSet.getString("bowling_team"));
+                delivery.setOver(resultSet.getInt("over"));
+                delivery.setBall(resultSet.getInt("ball"));
+                delivery.setBatsman(resultSet.getString("batsman"));
+                delivery.setNonStriker(resultSet.getString("non_striker"));
+                delivery.setBowler(resultSet.getString("bowler"));
+                delivery.setIsSuperOver(resultSet.getInt("is_super_over"));
+                delivery.setWideRuns(resultSet.getInt("wide_runs"));
+                delivery.setByeRuns(resultSet.getInt("bye_runs"));
+                delivery.setLegbyeRuns(resultSet.getInt("legbye_runs"));
+                delivery.setNoBallRuns(resultSet.getInt("noball_runs"));
+                delivery.setPenaltyRuns(resultSet.getInt("penalty_runs"));
+                delivery.setBatsmanRuns(resultSet.getInt("batsman_runs"));
+                delivery.setExtraRuns(resultSet.getInt("extra_runs"));
+                delivery.setTotalRuns(resultSet.getInt("total_runs"));
+                delivery.setPlayerDismissed(resultSet.getString("player_dismissed"));
+
+                deliveries.add(delivery);
+            }
+
+            connection.close();
+        } catch (Exception e) {
+            LOGGER.severe(() -> "Error reading deliveries from database: " + e.getMessage());
+        }
+        LOGGER.info("Deliveries data loaded successfully");
+        return deliveries;
+    }
     private static List<Match> getMatchesData() {
         List<Match> matches = new ArrayList<>();
 
@@ -197,7 +278,7 @@ public class Main {
             String winner = match.getWinner();
             String result = match.getResult();
 
-            if (winner.isEmpty() && Objects.equals(result, "NO_RESULT")) {
+            if (winner != null && !winner.isEmpty() && Objects.equals(result, "NO_RESULT")) {
                 winner = "NO_RESULT";
             }
 
@@ -389,7 +470,8 @@ public class Main {
         Set<String> matchIds = new HashSet<>();
         Map<String, Integer> teamAndSecondInningsScore = new HashMap<>();
         Map<String, Integer> matchIdTeamAndCurrentMatchScore = new HashMap<>();
-        Map.Entry<String, Integer> batterNonStrickerAndRuns = null;
+        String teamWithHighestChase = null;
+        int highestChaseScore = 0;
 
         for (Match match : matches) {
             String bowlingTeamFirstInnings;
@@ -423,15 +505,18 @@ public class Main {
         }
 
         for (Map.Entry<String, Integer> entry : teamAndSecondInningsScore.entrySet()) {
-            if (batterNonStrickerAndRuns == null || entry.getValue() > batterNonStrickerAndRuns.getValue()) {
-                batterNonStrickerAndRuns = entry;
+            if (entry.getValue() > highestChaseScore) {
+                highestChaseScore = entry.getValue();
+                teamWithHighestChase = entry.getKey();
             }
         }
 
-        assert batterNonStrickerAndRuns != null;
-
-        LOGGER.info("Highest run chase in entire IPL");
-        LOGGER.info(batterNonStrickerAndRuns.getKey() + ": " + batterNonStrickerAndRuns.getValue());
+        if (teamWithHighestChase != null) {
+            LOGGER.info("Highest run chase in entire IPL");
+            LOGGER.info(teamWithHighestChase + ": " + highestChaseScore);
+        } else {
+            LOGGER.info("No successful run chases found in the data");
+        }
     }
 
     public static void findBowlersAgainstVirat(List<Delivery> deliveries) {
@@ -485,8 +570,7 @@ public class Main {
         List<Map.Entry<String, Float>> economyList = new ArrayList<>(bowlerEconomyMap.entrySet());
         economyList.sort(Map.Entry.comparingByValue());
 
-        LOGGER.info("Top 5 Economical Bowlers against                                                     " +
-                " Kohli:");
+        LOGGER.info("Top 5 Economical Bowlers against Kohli:");
 
         int count = 0;
 
